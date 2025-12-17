@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Персонаж #{{ character.character_id }}{% endblock %}
+{% block page_title %}Персонаж #{{ character.character_id }}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-toolbar mb-2 mb-md-0">
+    <div class="btn-group me-2">
+        <a href="{% url 'character_list' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Назад к списку
+        </a>
+        <a href="#" class="btn btn-sm btn-primary" onclick="editCharacterField()">
+            <i class="fas fa-edit"></i> Редактировать
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-user"></i> Основная информация</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <th>ID:</th>
+                        <td>#{{ character.character_id }}</td>
+                    </tr>
+                    <tr>
+                        <th>Владелец:</th>
+                        <td>User #{{ character.user_id }}</td>
+                    </tr>
+                    <tr>
+                        <th>Система:</th>
+                        <td>
+                            <span class="badge bg-secondary">
+                                Система #{{ character.system_id }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Дата создания:</th>
+                        <td>{{ character.created_date|slice:":19" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Последнее изменение:</th>
+                        <td>{{ character.last_modified_date|slice:":19" }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-history"></i> История изменений</h5>
+            </div>
+            <div class="card-body">
+                {% if edit_history %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Тип изменения</th>
+                                    <th>Описание</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for edit in edit_history %}
+                                <tr>
+                                    <td>{{ edit.edit_date|slice:":19" }}</td>
+                                    <td>
+                                        <span class="badge bg-info">
+                                            {{ edit.edit_type }}
+                                        </span>
+                                    </td>
+                                    <td>Изменение персонажа</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-history fa-2x text-muted mb-2"></i>
+                        <p class="text-muted">Нет истории изменений</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+      // Функция для редактирования персонажа через API
+    function editCharacterField() {
+        const characterId = '{{ character.character_id }}';
+        const newData = {
+            // Пример полей для обновления
+            system_id: prompt('Введите новый system_id:', '{{ character.system_id }}'),
+            // Добавьте другие поля по необходимости
+        };
+        
+        fetch(`/api/user/characters/${characterId}/update_character/`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}',
+                'X-User-Id': '{{ user_id }}',
+                'X-User-Type': '{{ user_type }}'
+            },
+            body: JSON.stringify(newData)
+        })
+        .then(response => {
+            if (response.ok) {
+                alert('Персонаж обновлен через API!');
+                location.reload();
+            } else {
+                alert('Ошибка обновления');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Ошибка сети');
+        });
+    }
+</script>
+{% endblock %}
+{% endblock %}
